@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { Box, Typography, LinearProgress, Skeleton, Chip } from "@mui/material";
-import { TrendingUp, AccessTime } from "@mui/icons-material";
+import { TrendingUp, AccessTime, EventOutlined, PlaceOutlined, Tag } from "@mui/icons-material";
 import useApi from "../../hooks/useApi";
 import keyNames from "../../keyName";
 import { apiRegistrationStats, apiSyncPendingCount, method } from "../../apiPath";
@@ -104,6 +104,24 @@ function TypeRow({ row }) {
   );
 }
 
+// Event dates in the event's own time zone (falls back to this PC's zone)
+const formatEventDates = (start, end, timeZone) => {
+  const fmt = (d) => {
+    const opts = { day: "numeric", month: "short", year: "numeric" };
+    try {
+      return new Date(d).toLocaleDateString("en-IN", timeZone ? { ...opts, timeZone } : opts);
+    } catch {
+      return new Date(d).toLocaleDateString("en-IN", opts);
+    }
+  };
+  if (!start) return "";
+  const a = fmt(start);
+  const b = end ? fmt(end) : "";
+  return b && b !== a ? `${a} – ${b}` : a;
+};
+
+const infoSx = { display: "flex", alignItems: "center", gap: 0.5, fontSize: "0.72rem", color: "#6B7280" };
+
 const Dashboard = () => {
   const hitApi = useApi();
   const { dashboardStats, syncPendingCount, activationData } = useSelector((s) => s.mainReducer);
@@ -120,6 +138,9 @@ const Dashboard = () => {
     ? new Date(expiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
     : null;
 
+  const event = activationData?.event || {};
+  const eventDates = formatEventDates(event.startDate, event.endDate, event.timeZone);
+
   const pendingVal = syncPendingCount?.count ?? syncPendingCount ?? 0;
   const checkInRate = stats?.checkInRate ?? 0;
 
@@ -134,8 +155,28 @@ const Dashboard = () => {
               Live Overview
             </Typography>
             <Typography sx={{ fontSize: "1.3rem", fontWeight: 800, color: "#1A0B3B", letterSpacing: "-0.01em" }}>
-              Event Dashboard
+              {event.eventName || "Event Dashboard"}
             </Typography>
+            <Box display="flex" alignItems="center" flexWrap="wrap" columnGap={2} rowGap={0.5} mt={0.6}>
+              {eventDates && (
+                <Box sx={infoSx}>
+                  <EventOutlined sx={{ fontSize: 14 }} />
+                  {eventDates}
+                </Box>
+              )}
+              {event.venue && (
+                <Box sx={infoSx}>
+                  <PlaceOutlined sx={{ fontSize: 14 }} />
+                  {event.venue}
+                </Box>
+              )}
+              {activationData?.eventId && (
+                <Box sx={{ ...infoSx, fontFamily: "monospace" }} title="Event ID">
+                  <Tag sx={{ fontSize: 14 }} />
+                  {activationData.eventId}
+                </Box>
+              )}
+            </Box>
           </Box>
           {expiryLabel && (
             <Chip

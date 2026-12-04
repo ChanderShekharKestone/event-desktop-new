@@ -32,7 +32,12 @@ router.get("/by-type/:attendeeTypeName", (req, res) => {
     if (!data)
       return res.status(404).json({ status: 404, message: "Not found" });
     const attendeeTypes = getAttendeeTypes(eventId);
-    res.json({ status: 200, message: "Registration form fetched", data: { ...data, attendeeTypes } });
+    // eventName: the widget sends it with the registration (else a fixed fallback name)
+    res.json({
+      status: 200,
+      message: "Registration form fetched",
+      data: { ...data, attendeeTypes, eventName: settings.get("eventName") || "" },
+    });
   } catch (err) {
     res.status(500).json({ status: 500, message: err.message });
   }

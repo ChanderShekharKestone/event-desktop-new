@@ -1,6 +1,9 @@
-const CLOUD_BASE = "https://api.vosmos.events/offline/api";
+// Offline API: api_gateway_offline on AWS Lambda (routes mounted under /offline).
+// Previous: "https://api.vosmos.events/offline/api" (VosmosVirtualEvents) — same database.
+const CLOUD_BASE =
+  "https://sojbh3fbg2cfsbkqkr5vvcs6om0xefhg.lambda-url.ap-south-1.on.aws/offline/api";
 
-// Lead capture sync: same offline API (VosmosVirtualEvents routes/Offline.js)
+// Lead capture sync: same offline API (src/routes/offline.routes.js in api_gateway_offline)
 const LEAD_CLOUD_BASE = `${CLOUD_BASE}/lead-capture`;
 
 const PORT = 4001;
@@ -14,4 +17,11 @@ const CLOUD_HEADERS = {
 
 const LEAD_CLOUD_HEADERS = CLOUD_HEADERS;
 
-module.exports = { CLOUD_BASE, LEAD_CLOUD_BASE, PORT, HTTPS_PORT, CLOUD_HEADERS, LEAD_CLOUD_HEADERS };
+module.exports = {
+  CLOUD_BASE,
+  LEAD_CLOUD_BASE,
+  PORT,
+  HTTPS_PORT,
+  CLOUD_HEADERS,
+  LEAD_CLOUD_HEADERS,
+};

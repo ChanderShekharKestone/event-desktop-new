@@ -12,6 +12,8 @@ const SDK_FILES_DIR = process.env.USER_DATA_PATH
   ? path.join(process.env.USER_DATA_PATH, "sdk-files")
   : path.join(__dirname, "../sdk-files");
 const runMigrations = require("./migrations");
+// Before any cloud call: adds the offline API access token
+require("./services/cloudAuth").installCloudAuth();
 const { syncFromCloud } = require("./services/cloudSync");
 const { pushLocalChanges } = require("./services/pushSync");
 const { syncGiveaways } = require("./services/giveawaySync");

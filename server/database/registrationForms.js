@@ -8,8 +8,8 @@ function replaceRegistrationForms(eventId, forms) {
       cloud_id, event_id, attendee_type_name, type,
       is_registration_page_required, no_registration_email, no_email_for_event,
       page_section, is_enable_before, confirmation_pass_required,
-      custom_fields, attendee_types, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      custom_fields, form_builder_fields, attendee_types, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
 
   const replaceAll = db.transaction((rows) => {
@@ -27,6 +27,7 @@ function replaceRegistrationForms(eventId, forms) {
         r.isEnableBefore ? 1 : 0,
         r.confirmationPassRequired ? 1 : 0,
         JSON.stringify(r.customFields || []),
+        JSON.stringify(r.formBuilderFields || []),
         JSON.stringify(r.attendeeTypes || []),
         r.createdAt || new Date().toISOString(),
         r.updatedAt || new Date().toISOString(),
@@ -59,6 +60,7 @@ function rowToObject(r) {
     isEnableBefore: Boolean(r.is_enable_before),
     confirmationPassRequired: Boolean(r.confirmation_pass_required),
     customFields: JSON.parse(r.custom_fields || "[]"),
+    formBuilderFields: JSON.parse(r.form_builder_fields || "[]"),
     attendeeTypes: JSON.parse(r.attendee_types || "[]"),
     createdAt: r.created_at,
     updatedAt: r.updated_at,

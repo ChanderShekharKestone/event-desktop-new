@@ -7,6 +7,41 @@ const {
 const { db } = require("../db");
 const settings = require("../settings");
 
+// Fields this route reads itself, or never stores from a public form
+const HANDLED = new Set([
+  "firstName", "lastName", "email", "mobile", "organization", "designation", "eventId",
+  "campaignSource", "customfields", "avatarUrl", "type", "attendeeType", "moderator",
+  "customerId", "termsAndCondn", "areaOfInterest",
+  // Not kept: plain-text password, derived / system values a form must not set
+  "password", "eventName", "_id", "id", "cloudId", "uniqueUserId", "roleId", "isCheckedIn",
+  "checkedInTime", "isPrintClicked", "isActive", "isLoginAllowed", "amount", "paymentStatus",
+  "timestamp", "createdAt", "updatedAt", "extraFields",
+]);
+const MAX_EXTRA_KEYS = 100;
+const MAX_EXTRA_BYTES = 50000;
+
+/** Checkbox values come as [true] / [] / "true" / true */
+const truthy = (v) =>
+  Array.isArray(v) ? v.some(truthy) : v === true || v === 1 || v === "true" || v === "on" || v === "yes";
+
+/**
+ * Every other field the form sent, kept as it is, like the front API's /register:
+ * countryCode, utmParams, and formBuilderFields { fieldName: answer } (the form builder's
+ * custom questions). Pushed to the cloud with the same names.
+ */
+function extraFieldsOf(body) {
+  const extra = {};
+  for (const [key, value] of Object.entries(body)) {
+    if (HANDLED.has(key) || value === undefined) continue;
+    // Safe as a Mongo field name on the cloud
+    if (!/^[A-Za-z_][A-Za-z0-9_\- ]{0,63}$/.test(key)) continue;
+    if (Object.keys(extra).length >= MAX_EXTRA_KEYS) break;
+    extra[key] = value;
+  }
+  if (JSON.stringify(extra).length > MAX_EXTRA_BYTES) throw Object.assign(new Error("Form data too large"), { status: 413 });
+  return extra;
+}
+
 // POST /api/registrations - save registration
 router.post("/", (req, res) => {
   try {
@@ -27,7 +62,7 @@ router.post("/", (req, res) => {
       customerId,
       termsAndCondn,
       areaOfInterest,
-    } = req.body;
+    } = req.body || {};
     if (!firstName || !email) {
       return res.status(400).json({
         status: 400,
@@ -68,8 +103,9 @@ router.post("/", (req, res) => {
             : type || attendeeType || "attendee",
       moderator: moderator ? 1 : 0,
       customerId: customerId || settings.get("customerId") || null,
-      termsAndCondn: termsAndCondn ? 1 : 0,
-      areaOfInterest: areaOfInterest || [],
+      termsAndCondn: truthy(termsAndCondn) ? 1 : 0,
+      areaOfInterest: Array.isArray(areaOfInterest) ? areaOfInterest : areaOfInterest ? [areaOfInterest] : [],
+      extraFields: extraFieldsOf(req.body),
     });
     res.json({
       status: 200,
@@ -82,8 +118,9 @@ router.post("/", (req, res) => {
         .status(400)
         .json({ status: 400, message: "Email already registered", data: null });
     }
-    res.status(500).json({
-      status: 500,
+    const status = error.status || 500;
+    res.status(status).json({
+      status,
       message: error.message || "Internal error",
       data: null,
     });

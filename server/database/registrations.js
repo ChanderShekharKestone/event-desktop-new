@@ -12,9 +12,9 @@ function insertRegistration(data) {
         campaignSource, amount, paymentStatus, type, appType,
         isCheckedIn, checkedInTime, isActive, isLoginAllowed,
         moderator, attend, primeMember, termsAndCondn, isPrintClicked,
-        areaOfInterest, customfields, timestamp
+        areaOfInterest, customfields, extraFields, timestamp
       ) VALUES (
-        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
       )`,
     )
     .run(
@@ -45,6 +45,7 @@ function insertRegistration(data) {
       data.isPrintClicked ?? data.is_print_clicked ?? 0,
       JSON.stringify(data.areaOfInterest ?? data.area_of_interest ?? []),
       data.customfields ? JSON.stringify(data.customfields) : null,
+      data.extraFields && Object.keys(data.extraFields).length ? JSON.stringify(data.extraFields) : null,
       timestamp,
     );
 
@@ -64,8 +65,21 @@ function getRegistrations() {
   return rows.map(rowToObject);
 }
 
+const parseExtra = (v) => {
+  if (!v) return {};
+  if (typeof v === "object") return v;
+  try {
+    const o = JSON.parse(v);
+    return o && typeof o === "object" && !Array.isArray(o) ? o : {};
+  } catch {
+    return {};
+  }
+};
+
+// Extra form fields first, so they can never replace a standard field
 function rowToObject(r) {
   return {
+    ...parseExtra(r.extraFields),
     _id: r.id,
     cloudId: r.cloudId ?? null,
     uniqueUserId: r.uniqueUserId ?? null,

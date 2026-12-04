@@ -38,7 +38,9 @@ const Route = ({ element }) => {
 
   if (loading) return null;
   if (activationData?.activated === true) return element;
-  const reason = activationData?.reason === "expired" ? "expired" : null;
+  const reason = ["expired", "reactivate"].includes(activationData?.reason)
+    ? activationData.reason
+    : null;
   return <Navigate to="/" replace state={{ reason }} />;
 };
 

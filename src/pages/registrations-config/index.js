@@ -51,7 +51,7 @@ const getPublicPath = (sdkLocalPath) => {
   return `/sdk-files/${basename}`;
 };
 
-const DEFAULT_SDK = "https://cdn.vosmos.live/sdk/sdk_v1.js";
+const DEFAULT_SDK = "widget.js (bundled offline widget)";
 
 const buttonSx = {
   borderRadius: "10px",

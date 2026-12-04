@@ -105,6 +105,9 @@ function runMigrations() {
     ["isPrintClicked", "INTEGER DEFAULT 0"],
     ["areaOfInterest", "TEXT DEFAULT '[]'"],
     ["customfields", "TEXT"],
+    // Other fields the registration form sent (countryCode, utmParams, custom questions…),
+    // kept as they came: a flat JSON object, pushed to the cloud as top-level fields
+    ["extraFields", "TEXT"],
   ];
 
   for (const [col, def] of columnsToAdd) {
@@ -501,6 +504,14 @@ function runMigrations() {
       ["lanyard_color_name", "TEXT"],
     ]) {
       if (!cols.includes(col)) db.prepare(`ALTER TABLE badge_templates ADD COLUMN ${col} ${def}`).run();
+    }
+  }
+
+  // New form builder fields (formBuilderFields) of each registration form, used by widget.js
+  {
+    const cols = db.prepare("PRAGMA table_info(registration_forms)").all().map((c) => c.name);
+    if (!cols.includes("form_builder_fields")) {
+      db.prepare(`ALTER TABLE registration_forms ADD COLUMN form_builder_fields TEXT DEFAULT '[]'`).run();
     }
   }
 

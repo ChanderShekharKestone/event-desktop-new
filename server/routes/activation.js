@@ -36,6 +36,43 @@ function saveEventId(eventId) {
   }
 }
 
+// Everything saved for the activated event. eventName / eventTimeZone are also
+// refreshed by the lead capture pull.
+const EVENT_KEYS = ["eventInfo", "eventName", "eventTimeZone"];
+
+function clearActivation() {
+  for (const k of ["activated", "eventId", "expiresAt", "customerId", "cloudToken", ...EVENT_KEYS]) settings.del(k);
+}
+
+// Event details from the cloud activation response (optional on older clouds)
+function saveEventInfo(event) {
+  for (const k of EVENT_KEYS) settings.del(k);
+  if (!event || typeof event !== "object") return;
+  const str = (v) => (typeof v === "string" ? v : "");
+  const info = {
+    eventName: str(event.eventName),
+    timeZone: str(event.timeZone),
+    startDate: event.startDate || null,
+    endDate: event.endDate || null,
+    venue: str(event.venue),
+    eventType: str(event.eventType),
+    eventUID: str(event.eventUID),
+  };
+  settings.set("eventInfo", info);
+  if (info.eventName) settings.set("eventName", info.eventName);
+  if (info.timeZone) settings.set("eventTimeZone", info.timeZone);
+}
+
+/** Saved event details; the name may only be known from the lead capture pull */
+function getEventInfo() {
+  const info = settings.get("eventInfo") || {};
+  return {
+    ...info,
+    eventName: settings.get("eventName") || info.eventName || "",
+    timeZone: settings.get("eventTimeZone") || info.timeZone || "",
+  };
+}
+
 // GET /api/activation — check status
 router.get("/", (_req, res) => {
   try {
@@ -48,13 +85,20 @@ router.get("/", (_req, res) => {
     const isExpired = !expiresAt || new Date(expiresAt) < new Date();
 
     if (isExpired) {
-      settings.del("activated");
-      settings.del("eventId");
-      settings.del("expiresAt");
-      settings.del("customerId");
+      clearActivation();
       return res.json({
         status: 200,
         data: { activated: false, reason: "expired" },
+      });
+    }
+
+    // Activated before the cloud issued access tokens, or the token was rejected
+    // (services/cloudAuth.js): the key has to be entered again. null = the cloud
+    // didn't issue one at activation (older API), so nothing to send.
+    if (settings.get("cloudToken") === undefined) {
+      return res.json({
+        status: 200,
+        data: { activated: false, reason: "reactivate" },
       });
     }
 
@@ -64,6 +108,7 @@ router.get("/", (_req, res) => {
         activated: true,
         eventId: settings.get("eventId"),
         expiresAt,
+        event: getEventInfo(),
       },
     });
   } catch (err) {
@@ -88,7 +133,7 @@ router.post("/", async (req, res) => {
       { activationKey, machineId },
       { headers: CLOUD_HEADERS },
     );
-    const { eventId, expiresAt, customerId } = cloudRes.data.data;
+    const { eventId, expiresAt, customerId, event, accessToken } = cloudRes.data.data;
 
     if (!customerId) {
       return res.status(400).json({ status: 400, message: "Activation failed: customerId missing in response" });
@@ -104,6 +149,9 @@ router.post("/", async (req, res) => {
     settings.set("eventId", String(eventId));
     settings.set("expiresAt", expiresAt);
     settings.set("customerId", String(customerId));
+    // Sent with every cloud call (services/cloudAuth.js); only valid for this event
+    settings.set("cloudToken", typeof accessToken === "string" && accessToken ? accessToken : null);
+    saveEventInfo(event);
     saveEventId(eventId);
     // Re-enable the on-quit DB backup if it was turned off by Clean All Data
     delete process.env.APP_SKIP_QUIT_BACKUP;
@@ -112,7 +160,7 @@ router.post("/", async (req, res) => {
     res.json({
       status: 200,
       message: "Activated successfully",
-      data: { activated: true, eventId: String(eventId), expiresAt },
+      data: { activated: true, eventId: String(eventId), expiresAt, event: getEventInfo() },
     });
   } catch (err) {
     const cloudMsg = err.response?.data?.message || err.message;
@@ -125,10 +173,7 @@ router.post("/", async (req, res) => {
 router.delete("/", (_req, res) => {
   const eventId = settings.get("eventId");
   if (eventId) clearSyncState(eventId);
-  settings.del("activated");
-  settings.del("eventId");
-  settings.del("expiresAt");
-  settings.del("customerId");
+  clearActivation();
   saveEventId("");
   res.json({ status: 200, message: "Activation reset", data: false });
 });

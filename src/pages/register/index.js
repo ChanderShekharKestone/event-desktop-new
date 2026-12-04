@@ -3,7 +3,10 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Box, Button, Divider, Typography } from "@mui/material";
 import { basePath } from "../../apiPath";
 
-const DEFAULT_SDK_SRC = "https://cdn.vosmos.live/sdk/sdk_v1.js";
+// Default: the offline widget bundled in public/ (works without internet).
+// Relative to index.html, so it resolves in Electron (file://), on the LAN
+// server and in dev. A per-type SDK URL set on the Registrations page wins.
+const DEFAULT_SDK_SRC = `${process.env.PUBLIC_URL || "."}/widget.js`;
 
 const Register = () => {
   const navigate = useNavigate();

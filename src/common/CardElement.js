@@ -9,6 +9,13 @@ import { calculateFontSize, toPx } from "./utils";
 const QR_PADDING = 12;
 const QR_BORDER = 1;
 
+// A registration form answer, looked up like the admin export: top-level field, then the
+// old form's customfields, then the form builder's formBuilderFields
+const formAnswer = (u, name) => {
+  const raw = u?.[name] ?? u?.customfields?.[name] ?? u?.formBuilderFields?.[name] ?? "";
+  return Array.isArray(raw) ? raw.join(", ") : raw;
+};
+
 const CardElement = ({ el, userInfo, canvasWidth = 300 }) => {
   let value = "";
 
@@ -18,11 +25,10 @@ const CardElement = ({ el, userInfo, canvasWidth = 300 }) => {
   else if (el.type === "lastName") value = userInfo?.lastName;
   else if (el.type === "company") value = userInfo?.organization || "";
   else if (el.type === "designation") value = userInfo?.designation || "";
-  else if (el.type === "industry")
-    value = userInfo?.customfields?.industry || "";
+  else if (el.type === "industry") value = formAnswer(userInfo, "industry") || "";
   else if (el.type === "qrCode") value = userInfo?.qrCode || "";
   else if (el.type === "intent" && el.intentType === "text")
-    value = el.intentOptions?.[userInfo?.customfields?.intent] || "";
+    value = el.intentOptions?.[formAnswer(userInfo, "intent")] || "";
   else value = el.label;
 
   /* ---------- NAME → single line shrinks font to fit, else wraps ---------- */
@@ -65,7 +71,7 @@ const CardElement = ({ el, userInfo, canvasWidth = 300 }) => {
   }
 
   /* ---------- OTHER ELEMENTS ---------- */
-  const intentImg = el.intentImageOptions?.[userInfo?.customfields?.intent];
+  const intentImg = el.intentImageOptions?.[formAnswer(userInfo, "intent")];
   const size = toPx(el.style.width, canvasWidth);
 
   return (

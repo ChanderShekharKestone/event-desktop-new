@@ -7,12 +7,24 @@ const DEFAULT_AVATAR = "https://cdn.vosmos.live/VEP/assests/dummy.png";
 
 // Fields the desktop never edits but pushes back with every check-in (pushSync sends
 // the whole row): they must hold the cloud's values or the PUT blanks them on the cloud
+// Registration form answers kept as the cloud has them (same shape as a desktop
+// registration's extraFields): countryCode, utmParams, formBuilderFields
+const formExtras = (u) => {
+  const out = {};
+  if (typeof u.countryCode === "string" && u.countryCode) out.countryCode = u.countryCode;
+  for (const k of ["utmParams", "formBuilderFields"]) {
+    if (u[k] && typeof u[k] === "object" && !Array.isArray(u[k]) && Object.keys(u[k]).length) out[k] = u[k];
+  }
+  return Object.keys(out).length ? JSON.stringify(out) : null;
+};
+
 const extraFields = (u) => [
   u.avatarUrl || DEFAULT_AVATAR,
   u.customfields && typeof u.customfields === "object" ? JSON.stringify(u.customfields) : null,
   u.campaignSource ?? null,
   u.customerId ? String(u.customerId) : null,
   u.appType ?? null,
+  formExtras(u),
 ];
 
 // Wrap entire batch in one transaction — avoids per-row lock contention
@@ -24,8 +36,8 @@ function insertManyFromCloud(users) {
        isCheckedIn, checkedInTime, isPrintClicked, isActive, isLoginAllowed,
        roleId, eventId, amount, paymentStatus, type, primeMember, moderator,
        attend, termsAndCondn, areaOfInterest, timestamp, uniqueUserId,
-       avatarUrl, customfields, campaignSource, customerId, appType
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       avatarUrl, customfields, campaignSource, customerId, appType, extraFields
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const runAll = db.transaction((rows) => {
     for (const user of rows) {
@@ -68,7 +80,7 @@ function insertManyFromCloud(users) {
 function setPulledExtras(eventId, users) {
   const update = db.prepare(
     `UPDATE registrations
-     SET uniqueUserId = ?, avatarUrl = ?, customfields = ?, campaignSource = ?, customerId = ?, appType = ?
+     SET uniqueUserId = ?, avatarUrl = ?, customfields = ?, campaignSource = ?, customerId = ?, appType = ?, extraFields = ?
      WHERE cloudId = ? AND eventId = ?`,
   );
   db.transaction(() => {

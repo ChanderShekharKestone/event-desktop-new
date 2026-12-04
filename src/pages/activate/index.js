@@ -34,6 +34,7 @@ const Activate = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const isExpired = location.state?.reason === "expired";
+  const needsReactivate = location.state?.reason === "reactivate";
   const hitApi = useApi();
   const { activationData, machineId, isLoading } = useSelector(
     (s) => s.mainReducer,
@@ -233,6 +234,19 @@ const Activate = () => {
             >
               Your activation has expired. Please enter your key again to
               continue.
+            </Alert>
+          )}
+          {needsReactivate && (
+            <Alert
+              severity="info"
+              sx={{
+                mb: 2.5,
+                borderRadius: "10px",
+                fontFamily: '"Inter", "Roboto", sans-serif',
+              }}
+            >
+              For security, this PC needs to be activated again. Please enter
+              your activation key. Your local data is kept.
             </Alert>
           )}
 
