@@ -20,9 +20,15 @@ const HANDLED = new Set([
 const MAX_EXTRA_KEYS = 100;
 const MAX_EXTRA_BYTES = 50000;
 
-/** Checkbox values come as [true] / [] / "true" / true */
-const truthy = (v) =>
-  Array.isArray(v) ? v.some(truthy) : v === true || v === 1 || v === "true" || v === "on" || v === "yes";
+/**
+ * Checkbox values: [true], ["I accept the Terms & Conditions"] (the option's label), true,
+ * "true"… are checked; [], false, "", "false", "0", "off", "no" are not.
+ */
+const truthy = (v) => {
+  if (Array.isArray(v)) return v.some(truthy);
+  if (typeof v === "string") return !["", "false", "0", "off", "no"].includes(v.trim().toLowerCase());
+  return v === true || v === 1;
+};
 
 /**
  * Every other field the form sent, kept as it is, like the front API's /register:
