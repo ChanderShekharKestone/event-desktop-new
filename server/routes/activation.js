@@ -55,6 +55,7 @@ function saveEventInfo(event) {
     startDate: event.startDate || null,
     endDate: event.endDate || null,
     venue: str(event.venue),
+    location: str(event.location),
     eventType: str(event.eventType),
     eventUID: str(event.eventUID),
   };

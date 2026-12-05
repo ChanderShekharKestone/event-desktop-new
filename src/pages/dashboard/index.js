@@ -5,6 +5,7 @@ import { TrendingUp, AccessTime, EventOutlined, PlaceOutlined, Tag } from "@mui/
 import useApi from "../../hooks/useApi";
 import keyNames from "../../keyName";
 import { apiRegistrationStats, apiSyncPendingCount, method } from "../../apiPath";
+import { formatEventDates } from "../../common/eventDates";
 
 const TYPE_COLORS = {
   attendee: { from: "#201751", to: "#6B4FC8", text: "#201751", soft: "#F0EEFF" },
@@ -104,21 +105,6 @@ function TypeRow({ row }) {
   );
 }
 
-// Event dates in the event's own time zone (falls back to this PC's zone)
-const formatEventDates = (start, end, timeZone) => {
-  const fmt = (d) => {
-    const opts = { day: "numeric", month: "short", year: "numeric" };
-    try {
-      return new Date(d).toLocaleDateString("en-IN", timeZone ? { ...opts, timeZone } : opts);
-    } catch {
-      return new Date(d).toLocaleDateString("en-IN", opts);
-    }
-  };
-  if (!start) return "";
-  const a = fmt(start);
-  const b = end ? fmt(end) : "";
-  return b && b !== a ? `${a} – ${b}` : a;
-};
 
 const infoSx = { display: "flex", alignItems: "center", gap: 0.5, fontSize: "0.72rem", color: "#6B7280" };
 
@@ -164,10 +150,10 @@ const Dashboard = () => {
                   {eventDates}
                 </Box>
               )}
-              {event.venue && (
+              {(event.venue || event.location) && (
                 <Box sx={infoSx}>
                   <PlaceOutlined sx={{ fontSize: 14 }} />
-                  {event.venue}
+                  {[event.venue, event.location].filter(Boolean).join(", ")}
                 </Box>
               )}
               {activationData?.eventId && (
